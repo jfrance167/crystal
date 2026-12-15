@@ -26,6 +26,21 @@ class CoreTests(unittest.TestCase):
         self.engine.close()
         self.temp.cleanup()
 
+    def test_existing_history_gains_index_without_counting_old_sessions(self):
+        self.engine.rotate()
+        self.engine.close()
+        with closing(sqlite3.connect(self.path)) as db:
+            db.execute("DROP INDEX attempts_session_outcome")
+            db.commit()
+        self.engine = RotationEngine(self.path, interval=10, clock=lambda: self.now)
+        self.assertEqual(self.engine.status()["successful_rotations"], 0)
+        self.engine.rotate()
+        self.assertEqual(self.engine.status()["successful_rotations"], 1)
+        with closing(sqlite3.connect(self.path)) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM attempts").fetchone()[0], 2)
+            columns = db.execute("PRAGMA index_info(attempts_session_outcome)")
+            self.assertEqual([row[2] for row in columns], ["session", "outcome"])
+
     def test_success_verifies_then_revokes(self):
         old = self.engine.consumer._key
         result = self.engine.rotate()

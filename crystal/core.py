@@ -118,6 +118,8 @@ class RotationEngine:
                 started TEXT NOT NULL, finished TEXT, phase TEXT NOT NULL,
                 outcome TEXT NOT NULL, fingerprint TEXT
             );
+            CREATE INDEX IF NOT EXISTS attempts_session_outcome
+                ON attempts(session, outcome);
             CREATE TABLE IF NOT EXISTS events (
                 id INTEGER PRIMARY KEY, session TEXT NOT NULL, attempt TEXT,
                 timestamp TEXT NOT NULL, event TEXT NOT NULL, outcome TEXT NOT NULL,
